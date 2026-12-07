@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.vs/
+skills/architecture-diagrams/examples/out/

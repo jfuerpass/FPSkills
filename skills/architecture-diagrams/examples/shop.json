@@ -1,0 +1,56 @@
+{
+  "out": "out",
+  "theme": "slate",
+  "figures": [
+    {
+      "id": "containers",
+      "level": "container",
+      "title": "Containers of the shop",
+      "caption": "Illustrative example. Dashed: unverified. Dotted: weak relation. Blue dashed: asynchronous events.",
+      "columns": ["Users", "Shop platform", "Data and messaging", "Partners"],
+      "groups": [{"id": "shop", "label": "Shop platform", "kind": "system"}],
+      "nodes": [
+        {"id": "customer", "title": "Customer", "sub": "browser or app", "kind": "person"},
+        {"id": "admin", "title": "Back-office user", "sub": "catalogue, orders", "kind": "person"},
+        {"id": "web", "title": "Web frontend", "sub": "SPA", "kind": "internal", "group": "shop"},
+        {"id": "api", "title": "Shop API", "sub": "REST", "kind": "core", "group": "shop"},
+        {"id": "db", "title": "Orders DB", "sub": "relational", "kind": "db"},
+        {"id": "bus", "title": "Event bus", "sub": "order events", "kind": "event"},
+        {"id": "pay", "title": "Payment provider", "sub": "HTTPS", "kind": "external"},
+        {"id": "notify", "title": "Notification service", "sub": "consumes order events", "kind": "external"},
+        {"id": "erp", "title": "ERP", "sub": "owner not verified", "kind": "unverified"}
+      ],
+      "edges": [
+        {"from": "customer", "to": "web", "label": "uses"},
+        {"from": "admin", "to": "api", "label": "manages"},
+        {"from": "web", "to": "api", "label": "calls"},
+        {"from": "api", "to": "db", "label": "reads / writes", "both": true},
+        {"from": "api", "to": "bus", "label": "publishes", "kind": "event"},
+        {"from": "bus", "to": "notify", "label": "delivers", "kind": "event"},
+        {"from": "api", "to": "pay", "label": "charges"},
+        {"from": "api", "to": "erp", "label": "exports", "kind": "weak"}
+      ]
+    },
+    {
+      "id": "login",
+      "type": "sequence",
+      "title": "Login",
+      "subtitle": "interaction over time",
+      "caption": "Illustrative sequence.",
+      "participants": [
+        {"id": "u", "title": "User", "kind": "external"},
+        {"id": "api", "title": "Shop API", "kind": "core"},
+        {"id": "idp", "title": "Identity provider", "kind": "external"}
+      ],
+      "messages": [
+        ["u", "api", "POST /login"],
+        ["api", "idp", "validate credentials"],
+        ["alt", "valid"],
+        ["api", "u", "200 + token"],
+        ["else", "invalid"],
+        ["api", "u", "401"],
+        ["end"]
+      ]
+    }
+  ]
+}

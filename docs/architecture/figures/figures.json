@@ -1,0 +1,84 @@
+{
+  "out": ".",
+  "theme": "slate",
+  "figures": [
+    {
+      "id": "context",
+      "level": "context",
+      "title": "System context",
+      "subtitle": "author · repository · runtime · targets",
+      "caption": "Dashed box: not verified (target repos vary). Six skills are linked by junction and pushed to GitHub.",
+      "columns": ["People", "", "Runtime", "Agent and targets"],
+      "groups": [{"id": "repo", "label": "FPSkills repository (Git)", "kind": "system"}],
+      "nodes": [
+        {"id": "author", "title": "Author", "sub": "writes and reviews skills", "kind": "person"},
+        {"id": "skills", "title": "skills/", "sub": "6 architecture skills", "kind": "core", "group": "repo"},
+        {"id": "docs", "title": "docs/", "sub": "ADRs · views · review", "kind": "internal", "group": "repo"},
+        {"id": "junction", "title": "~/.copilot/skills", "sub": "directory junctions", "kind": "internal"},
+        {"id": "cli", "title": "Copilot CLI / agent", "sub": "loads skills by description", "kind": "external"},
+        {"id": "targets", "title": "Target repositories", "sub": "docs/architecture · ADRs", "kind": "unverified"},
+        {"id": "remote", "title": "GitHub origin", "sub": "jfuerpass/FPSkills", "kind": "external"}
+      ],
+      "edges": [
+        {"from": "author", "to": "skills", "label": "edits"},
+        {"from": "skills", "to": "junction", "label": "linked"},
+        {"from": "junction", "to": "cli", "label": "loaded"},
+        {"from": "cli", "to": "targets", "label": "applies"},
+        {"from": "docs", "to": "remote", "label": "push"}
+      ]
+    },
+    {
+      "id": "skill-map",
+      "level": "component",
+      "title": "Skill map",
+      "subtitle": "primary relations between the six architecture skills",
+      "caption": "Solid: instructs to use; dotted: supporting. drawio is a second output of the diagrams spec. Secondary links (design to diagrams, docs to adr) omitted for clarity.",
+      "columns": ["Think and judge", "Capture and show"],
+      "nodes": [
+        {"id": "design", "title": "architecture-design", "sub": "drivers · options · decision", "kind": "core", "mono": true, "column": 0},
+        {"id": "review", "title": "architecture-review", "sub": "evidence-based findings", "kind": "core", "mono": true, "column": 0},
+        {"id": "docs", "title": "architecture-docs", "sub": "C4 + arc42 structure", "kind": "core", "mono": true, "column": 0},
+        {"id": "adr", "title": "architecture-adr", "sub": "decisions with options", "kind": "external", "mono": true, "column": 1},
+        {"id": "dia", "title": "architecture-diagrams", "sub": "spec → PNG, facts from code", "kind": "external", "mono": true, "column": 1},
+        {"id": "drawio", "title": "architecture-drawio", "sub": "spec → editable draw.io", "kind": "external", "mono": true, "column": 1}
+      ],
+      "edges": [
+        {"from": "design", "to": "adr", "label": "records"},
+        {"from": "review", "to": "adr", "label": "candidate ADRs"},
+        {"from": "review", "to": "dia", "label": "facts from code", "kind": "weak"},
+        {"from": "docs", "to": "dia", "label": "figures"},
+        {"from": "docs", "to": "drawio", "label": "EA hand-off", "kind": "weak"}
+      ]
+    },
+    {
+      "id": "diagram-engine",
+      "level": "container",
+      "title": "Diagram pipeline",
+      "subtitle": "one spec, two outputs",
+      "caption": "The spec is the source of truth. The layout engine runs once; PNG and draw.io renderers read the same geometry and the same theme file.",
+      "columns": ["Source", "Engine", "Renderers", "Output"],
+      "nodes": [
+        {"id": "spec", "title": "figures.json", "sub": "declarative spec, no coordinates", "kind": "core", "mono": true},
+        {"id": "layout", "title": "Layout engine", "sub": "columns · ports · lanes", "kind": "internal", "group": "engine"},
+        {"id": "css", "title": "diagram.css", "sub": "themes slate · midnight · paper", "kind": "internal", "group": "engine"},
+        {"id": "png", "title": "PNG renderer", "sub": "SVG + headless browser", "kind": "internal", "group": "render"},
+        {"id": "dx", "title": "draw.io exporter", "sub": "mxGraph XML", "kind": "internal", "group": "render"},
+        {"id": "pngout", "title": "N-id.png", "sub": "for Markdown docs", "kind": "external", "mono": true},
+        {"id": "dxout", "title": "N-id.drawio", "sub": "for EA tools and editing", "kind": "external", "mono": true}
+      ],
+      "groups": [
+        {"id": "engine", "label": "architecture-diagrams", "kind": "system"},
+        {"id": "render", "label": "Renderers", "kind": "boundary"}
+      ],
+      "edges": [
+        {"from": "spec", "to": "layout", "label": "validated"},
+        {"from": "layout", "to": "png", "label": "geometry"},
+        {"from": "layout", "to": "dx", "label": "geometry"},
+        {"from": "css", "to": "png", "label": "theme", "kind": "weak"},
+        {"from": "css", "to": "dx", "label": "theme", "kind": "weak"},
+        {"from": "png", "to": "pngout"},
+        {"from": "dx", "to": "dxout"}
+      ]
+    }
+  ]
+}
