@@ -18,6 +18,7 @@ Developed by Johannes Fuerpass, [Fuerpass Consulting](https://fuerpass-consultin
 - [Use it](#use-it)
 - [Diagrams without an agent](#diagrams-without-an-agent)
 - [Repository layout](#repository-layout)
+- [Work with Fuerpass Consulting](#work-with-fuerpass-consulting)
 - [Contributing](#contributing)
 - [Author and license](#author-and-license)
 
@@ -149,6 +150,14 @@ docs/                    this repository documented with its own skills
 ```
 
 [`docs/`](docs/architecture/README.md) is a worked example: [architecture views](docs/architecture/README.md), [decision records](docs/adr/README.md), a [design note](docs/design/2026-12-07-fpskills-design-note.md) and a [review](docs/reviews/2026-12-07-architecture-review.md).
+
+## Work with Fuerpass Consulting
+
+FPSkills comes from my consulting work with enterprise teams. I help organisations document and decide architecture with evidence, introduce AI coding agents with clear rules, and modernise legacy systems step by step.
+
+- Rolling out AI coding agents in a team: [AI coding enablement: governance, rules and TDD](https://fuerpass-consulting.at/en/insights/ai-coding-enablement-governance-tdd/)
+- More articles: [Insights](https://fuerpass-consulting.at/en/insights/)
+- Get in touch: [fuerpass-consulting.com](https://fuerpass-consulting.com)
 
 ## Contributing
 
