@@ -5,7 +5,9 @@
                subtitle="callers · system · counterparts", caption="One sentence of insight.")
 """
 import io
+import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,6 +22,8 @@ SVG_WIDTH = 1400
 PAGE_WIDTH = SVG_WIDTH + 64
 PNG_WIDTH = 2000
 FIG_LABEL = "Fig."
+MIN_WINDOW_H = 1500
+CHROME_H = 500      # header, caption and padding around the SVG
 BROWSER_CANDIDATES = (
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -39,6 +43,12 @@ def find_browser():
     if not found:
         raise RuntimeError("No Chrome/Edge found; set DIAGRAM_BROWSER to the executable path.")
     return found
+
+
+def window_height(svg):
+    """The screenshot only covers the window, so size it from the SVG, which is scaled to SVG_WIDTH."""
+    w, h = re.search(r'viewBox="0 0 ([\d.e+]+) ([\d.e+]+)"', svg).groups()
+    return max(MIN_WINDOW_H, math.ceil(float(h) * SVG_WIDTH / float(w)) + CHROME_H)
 
 
 def page(number, title, subtitle, svg, caption, lang="en", theme="slate"):
@@ -61,7 +71,7 @@ def render_png(svg, png_path, number, title, subtitle, caption, lang="en", theme
         scale = PNG_WIDTH / PAGE_WIDTH
         subprocess.run([find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
                         "--virtual-time-budget=8000", "--force-device-scale-factor=%f" % scale,
-                        "--window-size=%d,1500" % PAGE_WIDTH, "--screenshot=" + raw,
+                        "--window-size=%d,%d" % (PAGE_WIDTH, window_height(svg)), "--screenshot=" + raw,
                         "file:///" + html_file.replace("\\", "/")], check=True, capture_output=True)
         im = Image.open(raw).convert("RGB")
         bg = Image.new("RGB", im.size, im.getpixel((0, 0)))

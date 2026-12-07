@@ -20,6 +20,7 @@ import io
 import json
 import math
 import os
+import re
 import sys
 
 from diagram_svg import Svg, seq
@@ -34,6 +35,7 @@ LEGEND_NODE = {"core": "system under description", "external": "external system"
                "unverified": "unverified", "event": "events / messaging", "accent": "highlight",
                "db": "data store", "person": "person"}
 LEGEND_EDGE = {"call": "call", "weak": "weak / unverified", "event": "event"}
+RESERVED_PROPS = ("id", "label")  # attributes draw.io itself writes on a shape
 
 TITLE_PX, SUB_PX, LABEL_PX = 8.4, 6.4, 6.4
 MIN_NODE_W, MAX_NODE_W = 170, 300
@@ -55,6 +57,40 @@ def load_spec(path):
         return json.load(f)
 
 
+def prop_attr(key):
+    """Shape-data key as it is written to draw.io (an XML attribute name)."""
+    return re.sub(r"[^A-Za-z0-9_]", "_", str(key))
+
+
+def _prop_errors(node):
+    errs, seen = [], set()
+    for key in node.get("props") or {}:
+        attr = prop_attr(key)
+        if attr.lower() in RESERVED_PROPS:
+            errs.append("node %r: prop %r is reserved by draw.io (e.g. use externalId)" % (node["id"], key))
+        elif not re.match(r"[A-Za-z_]", attr):
+            errs.append("node %r: prop %r must start with a letter or underscore" % (node["id"], key))
+        elif attr in seen:
+            errs.append("node %r: prop %r collides with another key (%r)" % (node["id"], key, attr))
+        seen.add(attr)
+    return errs
+
+
+def _frame_errors(messages):
+    errs, depth = [], 0
+    for m in messages:
+        if m[0] == "alt":
+            depth += 1
+        elif m[0] in ("else", "end"):
+            if not depth:
+                errs.append("message %r: no open 'alt'" % (m,))
+            elif m[0] == "end":
+                depth -= 1
+    if depth:
+        errs.append("%d 'alt' without 'end'" % depth)
+    return errs
+
+
 def validate(fig):
     """Raise ValueError listing every problem, so the author can fix the spec in one pass."""
     errs, name = [], fig.get("id", "?")
@@ -63,12 +99,14 @@ def validate(fig):
         for m in fig.get("messages", []):
             if m[0] not in ("alt", "else", "end", "note"):
                 errs += ["message %r: unknown participant %r" % (m, x) for x in m[:2] if x not in ids]
+        errs += _frame_errors(fig.get("messages", []))
     else:
         nodes = fig.get("nodes", [])
         ids = [n["id"] for n in nodes]
         errs += ["duplicate node id %r" % i for i in set(ids) if ids.count(i) > 1]
         groups = {g["id"] for g in fig.get("groups", [])}
         for n in nodes:
+            errs += _prop_errors(n)
             if n.get("kind", "external") not in NODE_KINDS:
                 errs.append("node %r: unknown kind %r (use %s)" % (n["id"], n.get("kind"), "/".join(NODE_KINDS)))
             if n.get("group") and n["group"] not in groups:

@@ -71,7 +71,7 @@ class Page:
         cid = cid or self._id()
         geo = '<mxGeometry x="%g" y="%g" width="%g" height="%g" as="geometry"/>' % (x, y, w, h)
         if props:
-            attrs = " ".join("%s=%s" % (_attr(k), quoteattr(str(v))) for k, v in props.items())
+            attrs = " ".join("%s=%s" % (ds.prop_attr(k), quoteattr(str(v))) for k, v in props.items())
             self.cells.append('<object label=%s id=%s %s><mxCell style=%s vertex="1" parent="1">%s</mxCell></object>' % (
                 quoteattr(value), quoteattr(cid), attrs, quoteattr(style), geo))
         else:
@@ -102,10 +102,6 @@ class Page:
                 'guides="1" tooltips="1" connect="1" arrows="1" page="1" pageWidth="%d" pageHeight="%d" '
                 'background=%s math="0" shadow="0"><root>%s</root></mxGraphModel></diagram></mxfile>\n') % (
             quoteattr(name), width, height, quoteattr(background), body)
-
-
-def _attr(key):
-    return re.sub(r"[^A-Za-z0-9_]", "_", str(key))
 
 
 def _style(**kw):
@@ -199,6 +195,15 @@ def _label_pos(pts, run, text):
 
 
 # ------------------------------------------------------------------ figures
+def _caption(page, fig, p, font, width, height):
+    """Add the caption below the figure and return the new height."""
+    if not fig.get("caption"):
+        return height
+    page.text(24, height - 14, width - 48, 36, escape(fig["caption"]), whiteSpace="wrap", fontFamily=font,
+              fontSize=12, fontColor=p.ink, align="left", verticalAlign="top")
+    return height + 40
+
+
 def _header(page, fig, p, font):
     page.text(24, 14, 800, 30, escape(fig.get("title", "")), fontFamily=font, fontSize=22, fontStyle=1,
               fontColor=p.ink, align="left", verticalAlign="top")
@@ -225,7 +230,7 @@ def architecture_page(fig, number, p, font):
         t_col, s_col = text_colors(kind, p)
         props = {"elementKind": kind, "specId": spec["id"]}
         props.update(spec.get("props") or {})
-        cid = "n_" + _attr(spec["id"])
+        cid = "n_" + ds.prop_attr(spec["id"])
         page.vertex(n["x"], n["y"] + TOP, n["w"], n["h"], node_style(kind, p, font),
                     _label(spec["title"], spec.get("sub"), t_col, s_col, spec.get("mono", False)), cid, props)
         by_id[spec["id"]] = (cid, dict(n, y=n["y"] + TOP))
@@ -250,11 +255,7 @@ def architecture_page(fig, number, p, font):
                   **legend_text)
         lx += 38 + len(ds.LEGEND_EDGE[k]) * ds.LABEL_PX + 22
     width, height = max(model["width"], lx), model["height"] + TOP
-    if fig.get("caption"):
-        page.text(24, height - 14, width - 48, 36, escape(fig["caption"]), whiteSpace="wrap", fontFamily=font,
-                  fontSize=12, fontColor=p.ink, align="left", verticalAlign="top")
-        height += 40
-    return page, width, height
+    return page, width, _caption(page, fig, p, font, width, height)
 
 
 def sequence_page(fig, number, p, font):
@@ -273,9 +274,9 @@ def sequence_page(fig, number, p, font):
         kind = part.get("kind", "external")
         t_col, s_col = text_colors(kind, p)
         page.vertex(x, top, bw, bh, node_style(kind, p, font), _label(part["title"], part.get("sub"), t_col, s_col),
-                    "p_" + _attr(part["id"]))
+                    "p_" + ds.prop_attr(part["id"]))
         page.edge(lifeline, [], ends=(x + bw / 2, top + bh, x + bw / 2, bottom))
-    y, frames, count = top + bh + 40, [], 0
+    y, frames, count, reach = top + bh + 40, [], 0, 0
     left, right = x0 - 20, x0 + (len(parts) - 1) * SEQ_COL + bw + 20
     note = dict(fontFamily=MONO_FONT, fontSize=11, fontColor=p.muted, align="left", verticalAlign="top")
     for m in fig["messages"]:
@@ -300,10 +301,19 @@ def sequence_page(fig, number, p, font):
         else:
             count += 1
             label = "%d  %s" % (count, m[2])
-            page.edge(edge_style(m[3] if len(m) > 3 else "call", False, p), [], value=escape(label),
-                      ends=(cx[m[0]], y, cx[m[1]], y), label_pos=(0, (0, -10)))
+            style = edge_style(m[3] if len(m) > 3 else "call", False, p)
+            xa, xb = cx[m[0]], cx[m[1]]
+            if m[0] == m[1]:  # self-call: a loop beside the lifeline, label to its right
+                page.edge(style, [(xa + 34, y - 8), (xa + 34, y + 8)], ends=(xa, y - 8, xa + 3, y + 8))
+                label_w = len(label) * 7 + 8
+                page.text(xa + 42, y - 10, label_w, 20, escape(label), fontFamily=MONO_FONT, fontSize=10,
+                          fontColor=p.muted, align="left", verticalAlign="middle")
+                reach = max(reach, xa + 42 + label_w)
+            else:
+                page.edge(style, [], value=escape(label), ends=(xa, y, xb, y), label_pos=(0, (0, -10)))
         y += SEQ_ROW
-    return page, right + 40, y + 20
+    width = max(right + 40, reach + 24)
+    return page, width, _caption(page, fig, p, font, width, y + 20)
 
 
 def main(argv=None):
@@ -315,12 +325,12 @@ def main(argv=None):
     spec_path = argv[0]
     spec = ds.load_spec(spec_path)
     out_dir = opt("--out") or os.path.join(os.path.dirname(os.path.abspath(spec_path)), spec.get("out", "."))
-    theme, font = opt("--theme") or spec.get("theme", "slate"), opt("--font", "Helvetica")
+    theme, font = opt("--theme"), opt("--font", "Helvetica")
     os.makedirs(out_dir, exist_ok=True)
     for fig in spec["figures"]:
         ds.validate(fig)
     for number, fig in enumerate(spec["figures"], 1):
-        p = Palette(fig.get("theme") or theme)
+        p = Palette(theme or fig.get("theme") or spec.get("theme", "slate"))
         build = sequence_page if fig.get("type") == "sequence" else architecture_page
         page, w, h = build(fig, number, p, font)
         path = os.path.join(out_dir, "%d-%s.drawio" % (number, fig["id"]))

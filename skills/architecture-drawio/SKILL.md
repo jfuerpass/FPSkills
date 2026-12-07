@@ -29,7 +29,7 @@ Output: `<n>-<id>.drawio` next to the spec. No browser or extra packages needed.
    {"id": "crm", "title": "CRM", "kind": "internal",
     "props": {"type": "Application", "externalId": "APP-1042", "lifecycle": "active", "owner": "Sales IT"}}
    ```
-   Keys become draw.io shape data (right click → *Edit Data*). `elementKind` and `specId` are always added. Use your tool's own vocabulary for `type`; do not invent ids, leave `props` out when unknown.
+   Keys become draw.io shape data (right click → *Edit Data*). `elementKind` and `specId` are always added. Use your tool's own vocabulary for `type`; do not invent ids, leave `props` out when unknown. Keys `id` and `label` are reserved by draw.io; keys start with a letter or underscore (other special characters become `_`).
 3. Generate, then **open or render the result and look at it** (see CLI check above). Fix the spec, not the file.
 4. Import into the target tool (see below). Re-generate from the spec when the architecture changes; manual edits in the `.drawio` are lost on regeneration, so edit the spec or treat the file as a one-way hand-off.
 

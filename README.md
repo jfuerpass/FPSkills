@@ -26,6 +26,12 @@ python skills\architecture-drawio\scripts\diagram_drawio.py docs\architecture\fi
 
 Spec format and rules: `skills/architecture-diagrams/SKILL.md`; a complete example: `skills/architecture-diagrams/examples/shop.json`.
 
+## Tests
+
+```powershell
+python -m unittest discover tests
+```
+
 ## Layout
 
 ```
