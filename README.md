@@ -4,7 +4,7 @@
 
 Six skills for AI coding agents such as Claude Code and GitHub Copilot CLI. They cover the path from a design question to a decision record, a documented view, a clean diagram and a review. They are technology- and organisation-agnostic.
 
-Developed by Johannes Fuerpass, [Fuerpass Consulting](https://FuerpassConsulting.com).
+Developed by Johannes Fuerpass, [Fuerpass Consulting](https://fuerpass-consulting.com).
 
 ![Container diagram generated from a JSON spec](docs/images/example-containers.png)
 
@@ -156,6 +156,6 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Author and license
 
-**Johannes Fuerpass**, [Fuerpass Consulting](https://FuerpassConsulting.com)
+**Johannes Fuerpass**, [Fuerpass Consulting](https://fuerpass-consulting.com)
 
 Released under the [MIT License](LICENSE).
