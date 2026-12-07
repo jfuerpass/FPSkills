@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-07
-- Deciders: Hannes
+- Deciders: Maintainer
 - Related: ADR-0001
 
 ## Context and problem

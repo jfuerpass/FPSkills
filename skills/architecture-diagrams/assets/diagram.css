@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)
   background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
 .wrap{max-width:1320px;margin:0 auto;display:grid;gap:28px}
-/* Kopf */
+/* Header */
 .sign{margin-top:28px;display:grid;grid-template-columns:auto 1fr;gap:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .sign .plate{background:var(--accent);color:var(--on-accent);padding:22px 26px;display:grid;align-content:center;gap:2px;min-width:0}
 .sign .plate b{font:800 15px/1 var(--f-disp);letter-spacing:.18em;text-transform:uppercase}
@@ -40,14 +40,14 @@ h1{margin:0;font:800 clamp(34px,4.4vw,54px)/1 var(--f-disp);letter-spacing:.005e
 .lead{margin:0;max-width:68ch;color:var(--muted)}
 .stack{display:flex;flex-wrap:wrap;gap:6px}
 .stack span{font:500 12px/1 var(--f-mono);border:1px solid var(--line-strong);border-radius:999px;padding:6px 10px}
-/* Legende */
+/* Legend */
 .legend{display:flex;flex-wrap:wrap;gap:10px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
 .legend div{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .legend svg{flex:none}
 nav.toc{display:flex;flex-wrap:wrap;gap:6px}
 nav.toc a{font:500 13px/1 var(--f-body);color:var(--ink);text-decoration:none;border:1px solid var(--line-strong);border-radius:8px;padding:8px 11px;background:var(--panel)}
 nav.toc a:hover,nav.toc a:focus-visible{background:var(--accent);color:var(--on-accent);border-color:var(--accent);outline:none}
-/* Abbildungen */
+/* Figures */
 section.fig{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px 20px;display:grid;gap:14px;scroll-margin-top:16px}
 .fig header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
 .fig .no{font:800 15px/1 var(--f-disp);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text)}
@@ -62,7 +62,7 @@ figcaption{font-size:14.5px;max-width:80ch}
 .notes li{font-size:13.5px;color:var(--muted);border-top:2px solid var(--line);padding-top:8px;min-width:0}
 .notes li b{color:var(--ink);font-weight:600}
 footer{font:500 12px/1.5 var(--f-mono);color:var(--muted)}
-/* Diagramm-Klassen */
+/* Diagram classes */
 .d text{font-family:var(--f-body);fill:var(--ink)}
 .d .c{text-anchor:middle}.d .r{text-anchor:end}
 .d .tt{font-size:14px;font-weight:600}
@@ -85,9 +85,8 @@ footer{font:500 12px/1.5 var(--f-mono);color:var(--muted)}
 .d .n-db{fill:var(--panel);stroke:var(--ink);stroke-width:1.4}
 .d .n-ring{fill:var(--ring2);stroke:var(--line-strong);stroke-width:1.25}
 .d .z{fill:none;stroke:var(--line-strong);stroke-width:1;stroke-dasharray:2 5}
-.d .z-sher{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
-.d .z-tx{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:9 6}
-.d .z-aks{fill:none;stroke:var(--ink);stroke-width:1.25}
+.d .z-system{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+.d .z-boundary{fill:none;stroke:var(--ink);stroke-width:1.25}
 .d .e{stroke:var(--ink);stroke-width:1.5;fill:none}
 .d .e-evt{stroke:var(--event);stroke-width:1.75;fill:none;stroke-dasharray:7 5}
 .d .e-mut{stroke:var(--muted);stroke-width:1.3;fill:none;stroke-dasharray:3 4}
@@ -97,11 +96,9 @@ footer{font:500 12px/1.5 var(--f-mono);color:var(--muted)}
 .d .div{fill:none;stroke:var(--line-strong);stroke-width:1;stroke-dasharray:2 5}
 
 .d .n-dec{fill:var(--accent-soft);stroke:var(--accent-text);stroke-width:1.25;stroke-dasharray:4 3}
-.d .n-good{fill:rgba(18,163,107,.12);stroke:#12A36B;stroke-width:1.4}
-.d .n-bad{fill:rgba(217,45,32,.09);stroke:#D92D20;stroke-width:1.4}
 .d .tk.b{font-weight:600}
 .d .th{font-family:var(--f-mono);font-size:12px;font-weight:600;fill:var(--bg)}
-/* Einzelansicht für PNG-Export (#solo-1 … #solo-7) */
+/* Single figure view for PNG export */
 html.solo{background:var(--panel)}
 .solo body{background:var(--panel);background-image:none;padding:0}
 .solo .chrome{display:none}

@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-07
-- Deciders: Hannes
+- Deciders: Maintainer
 - Related: ADR-0002, ADR-0004
 
 ## Context and problem

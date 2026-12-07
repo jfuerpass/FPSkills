@@ -14,7 +14,7 @@ Write the **minimum a newcomer needs to understand, change and operate the syste
 3. **Views, not volume:** one idea per page/figure; link instead of repeat.
 4. **Docs live with the code** and change in the same commit/PR as the change they describe.
 5. **Decisions in ADRs, structure in views, rules in AGENTS.md/README.** Do not mix.
-6. **Delete or mark stale docs** ("ersetzt durch / superseded by …") instead of leaving them wrong.
+6. **Delete or mark stale docs** ("superseded by …") instead of leaving them wrong.
 
 ## Standard layout (create only pages that have verified content)
 

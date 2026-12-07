@@ -28,7 +28,7 @@ from diagram_svg import Svg, seq
 NODE_KINDS = {"core": "core", "external": "n", "internal": "n2", "unverified": "open", "event": "evt",
               "accent": "acc", "db": "db", "person": "n"}
 EDGE_KINDS = {"call": "e", "weak": "e-mut", "event": "e-evt"}
-GROUP_KINDS = {"system": "sher", "boundary": "aks", "zone": "z"}
+GROUP_KINDS = {"system": "system", "boundary": "boundary", "zone": "z"}
 LEVELS = {"context": "C4 level 1 · System context", "container": "C4 level 2 · Containers",
           "component": "C4 level 3 · Components", "deployment": "Deployment"}
 LEGEND_NODE = {"core": "system under description", "external": "external system", "internal": "internal part",

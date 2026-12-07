@@ -1,6 +1,6 @@
 # FPSkills — architecture
 
-Last verified: 2026-12-07 · Evidence: repository contents, `git remote`, `~/.copilot/skills` listing.
+Last verified: 2026-12-07 · Evidence: repository contents.
 
 | Page | Content |
 |---|---|

@@ -2,14 +2,14 @@
 
 - Status: Accepted
 - Date: 2026-12-07
-- Deciders: Hannes
+- Deciders: Maintainer
 - Related: ADR-0002
 
 ## Context and problem
-A first draft of the architecture guidelines embedded rules of one project (stack versions, hosting, process gates). Hannes decided that the skills must be **global**: usable in any repository, with a high design standard, without organisation-specific guidelines.
+A first draft of the architecture guidelines embedded rules of one project (stack versions, hosting, process gates). The skills therefore must be **global**: usable in any repository, with a high design standard, without organisation-specific guidelines.
 
 ## Decision drivers
-- S5: portability across repositories and employers
+- S5: portability across repositories and organisations
 - Longevity: principles outlive tool choices
 
 ## Considered options

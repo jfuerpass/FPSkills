@@ -2,11 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-12-07
-- Deciders: Hannes
+- Deciders: Maintainer
 - Related: ADR-0002, [design note](../design/2026-12-07-fpskills-design-note.md)
 
 ## Context and problem
-Skills must be reusable in every repository and improve over time. Copilot CLI reads skills from `~/.copilot/skills`. Today `architecture-diagrams` exists there as a plain folder, and a copy now also lives in this repo, so two versions can drift.
+Skills must be reusable in every repository and improve over time. Copilot CLI reads skills from `~/.copilot/skills`. A skill that is copied there and also kept in the repository exists twice, so the two versions can drift.
 
 ## Decision drivers
 - S2: an edit is effective without a copy step
@@ -25,7 +25,7 @@ Option 2: the repo is the single source of truth; each skill is exposed through 
 ## Consequences
 - Good: one version, instant effect, history in Git.
 - Bad: junction must be created per skill and per machine; moving the repo breaks links; a skill deleted from the repo leaves a dangling junction.
-- Follow-up: provide a small `link-skills` script; replace the plain folder `architecture-diagrams` in `~/.copilot/skills` by a junction.
+- Follow-up: provide a small `link-skills` script; replace copied skill folders by junctions.
 
 ## Pros and cons of the options
 ### 1. Copy
@@ -39,4 +39,4 @@ Option 2: the repo is the single source of truth; each skill is exposed through 
 Fitness function: every skill under `~/.copilot/skills` that exists in the repo has `LinkType = Junction` with the repo as target. Revisit when a second machine or person needs the skills (then evaluate option 3).
 
 ## Open points
-- Remote location of the repo: `github.com/jfuerpass/FPSkills` (resolved 2026-12-07).
+- None.

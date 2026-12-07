@@ -102,4 +102,4 @@ Use code search and read the files. If evidence is missing, use `unverified` and
 
 ## Low-level API (rarely needed)
 
-`scripts/diagram_svg.py` provides `Svg` (`box`, `db`, `zone`, `edge`, `line`, `text`) and the templates `arch()`, `process()`, `seq()`; `scripts/diagram_render.py` provides `render_png(svg, path, number, title, subtitle, caption, lang, theme)`. Use it for flow diagrams (`process()`) or special layouts the spec cannot express; hand-placed coordinates are then your responsibility.
+`scripts/diagram_svg.py` provides `Svg` (`box`, `db`, `zone`, `edge`, `line`, `text`) and the template `seq()`; `scripts/diagram_render.py` provides `render_png(svg, path, number, title, subtitle, caption, lang, theme)`. Use it for special layouts the spec cannot express; hand-placed coordinates are then your responsibility.

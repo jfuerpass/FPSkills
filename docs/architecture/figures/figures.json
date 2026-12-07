@@ -7,7 +7,7 @@
       "level": "context",
       "title": "System context",
       "subtitle": "author · repository · runtime · targets",
-      "caption": "Dashed box: not verified (target repos vary). Six skills are linked by junction and pushed to GitHub.",
+      "caption": "Dashed box: not verified (target repos vary). Skills are linked into the agent's skills folder and published on GitHub.",
       "columns": ["People", "", "Runtime", "Agent and targets"],
       "groups": [{"id": "repo", "label": "FPSkills repository (Git)", "kind": "system"}],
       "nodes": [
@@ -17,7 +17,7 @@
         {"id": "junction", "title": "~/.copilot/skills", "sub": "directory junctions", "kind": "internal"},
         {"id": "cli", "title": "Copilot CLI / agent", "sub": "loads skills by description", "kind": "external"},
         {"id": "targets", "title": "Target repositories", "sub": "docs/architecture · ADRs", "kind": "unverified"},
-        {"id": "remote", "title": "GitHub origin", "sub": "jfuerpass/FPSkills", "kind": "external"}
+        {"id": "remote", "title": "GitHub origin", "sub": "public repository", "kind": "external"}
       ],
       "edges": [
         {"from": "author", "to": "skills", "label": "edits"},
