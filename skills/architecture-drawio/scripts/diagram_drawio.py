@@ -54,7 +54,7 @@ class Palette:
         v = load_theme(name)
         self.panel = _hex(v["panel"])
         for key in ("bg", "ring2", "ink", "muted", "line", "line-strong", "accent", "accent-text", "on-accent",
-                    "event", "event-soft", "accent-soft"):
+                    "event", "event-soft", "accent-soft", "svc", "svc-soft", "warm", "warm-soft", "ok", "ok-soft"):
             setattr(self, key.replace("-", "_"), _hex(v[key], self.panel))
 
 
@@ -122,7 +122,11 @@ def _label(title, sub, title_color, sub_color, mono=False):
 
 
 # ------------------------------------------------------------------ node and edge styling
-def node_style(kind, p, font, arc=16):
+def node_style(kind, p, font, arc=16, spec=None, shape=None):
+    return _style(**node_base(kind, p, font, arc, spec or {}, shape))
+
+
+def node_base(kind, p, font, arc, spec, shape):
     base = dict(html=1, whiteSpace="wrap", rounded=1, absoluteArcSize=1, arcSize=arc, fontFamily=font, fontSize=14,
                 fontColor=p.ink, align="center", verticalAlign="middle", strokeWidth=1.25)
     if kind == "core":
@@ -141,9 +145,49 @@ def node_style(kind, p, font, arc=16):
         del base["absoluteArcSize"], base["arcSize"]
     elif kind == "person":
         base.update(fillColor=p.panel, strokeColor=p.line_strong, arcSize=60)
+    elif kind == "service":
+        base.update(fillColor=p.svc_soft, strokeColor=p.svc)
+    elif kind == "topic":
+        base.update(fillColor=p.warm_soft, strokeColor=p.warm)
+    elif kind == "infra":
+        base.update(fillColor=p.ok_soft, strokeColor=p.ok)
+    elif kind == "note":
+        base.update(fillColor=p.warm_soft, strokeColor=p.warm, align="left", spacingLeft=8, arcSize=8)
+    elif kind == "stamp":
+        base.update(fillColor=p.panel, strokeColor=p.ok, strokeWidth=2.5, fontColor=p.ok, fontSize=22, fontStyle=1)
+    elif kind == "label":
+        base.update(fillColor="none", strokeColor="none", align="left", rounded=0)
     else:
         base.update(fillColor=p.panel, strokeColor=p.line_strong)
-    return _style(**base)
+    shape = shape or {"db": "cylinder", "topic": "ellipse", "person": "person"}.get(kind)
+    if shape == "ellipse":
+        base.update(shape="ellipse", perimeter="ellipsePerimeter")
+        base.pop("rounded", None); base.pop("absoluteArcSize", None); base.pop("arcSize", None)
+    elif shape == "cylinder":
+        base.update(shape="cylinder3", size=8, boundedLbl=1, rounded=0)
+        base.pop("absoluteArcSize", None); base.pop("arcSize", None)
+    elif shape == "pill":
+        base.update(arcSize=50, absoluteArcSize=0)
+    elif shape == "component":
+        base.update(shape="component", jettyWidth=14, jettyHeight=8, rounded=0)
+    elif shape == "document":
+        base.update(shape="document", rounded=0, boundedLbl=1)
+    elif shape == "parallelogram":
+        base.update(shape="parallelogram", perimeter="parallelogramPerimeter", rounded=0, fixedSize=1)
+    elif shape == "person":
+        base.update(shape="mxgraph.c4.person2", rounded=0, strokeWidth=1, verticalAlign="bottom", spacingBottom=6)
+        base.pop("absoluteArcSize", None); base.pop("arcSize", None)
+    if spec.get("fill"):
+        base["fillColor"] = spec["fill"]
+    if spec.get("stroke"):
+        base["strokeColor"] = spec["stroke"]
+    if spec.get("text"):
+        base["fontColor"] = spec["text"]
+    if spec.get("opacity") is not None:
+        base["opacity"] = int(float(spec["opacity"]) * 100)
+    if spec.get("dashed"):
+        base.update(dashed=1, dashPattern="6 4")
+    return base
 
 
 def text_colors(kind, p):
@@ -151,6 +195,8 @@ def text_colors(kind, p):
         return p.bg, p.bg
     if kind == "accent":
         return p.on_accent, p.on_accent
+    if kind == "stamp":
+        return p.ok, p.ok
     return p.ink, p.muted
 
 
@@ -167,7 +213,36 @@ def zone_style(kind, p, font):
     return _style(**base)
 
 
-def edge_style(kind, both, p, exit_xy=None, entry_xy=None):
+def grid_zone_cells(page, z, p, font):
+    """Containers, clouds and on-premise zones of the grid layout; returns the cell id used for connectors."""
+    g, kind = z["spec"], z["spec"].get("kind", "zone")
+    cid, label = "z_" + _attr(z["id"]), escape(z["spec"].get("label", ""))
+    x, y, w, h = z["x"], z["y"] + TOP, z["w"], z["h"]
+    if kind == "container":
+        tone = {"ink": (p.ink, p.bg), "ok": (p.ok, "#FFFFFF"), "accent": (p.accent, p.on_accent),
+                "service": (p.svc, "#FFFFFF"), "topic": (p.warm, "#FFFFFF"), "event": (p.event, "#FFFFFF")}[g.get("tone", "ink")]
+        page.vertex(x, y, w, h, _style(html=1, rounded=1, absoluteArcSize=1, arcSize=10, fillColor=g.get("fill", p.panel),
+                                       strokeColor=p.ink, strokeWidth=1.5), "", cid)
+        page.vertex(x, y, w, 28, _style(html=1, whiteSpace="wrap", rounded=1, absoluteArcSize=1, arcSize=10,
+                                        fillColor=g.get("header", tone[0]), strokeColor=g.get("header", tone[0]),
+                                        fontColor=tone[1], fontFamily=font, fontSize=12, fontStyle=1, align="left",
+                                        spacingLeft=12), label)
+    elif kind == "cloud":
+        page.vertex(x, y, w, h, _style(html=1, rounded=1, absoluteArcSize=1, arcSize=56, fillColor=p.svc_soft, fillOpacity=35,
+                                       strokeColor=p.svc, strokeWidth=1.6, dashed=1, dashPattern="9 6", fontFamily=font,
+                                       fontSize=13, fontStyle=1, fontColor=p.svc, align="right", verticalAlign="top",
+                                       spacingRight=24, spacingTop=10), label, cid)
+    elif kind == "onprem":
+        page.vertex(x, y, w, h, _style(html=1, rounded=1, absoluteArcSize=1, arcSize=56, fillColor=p.ring2, fillOpacity=50,
+                                       strokeColor=p.line_strong, strokeWidth=1.4, dashed=1, dashPattern="9 6",
+                                       fontFamily=font, fontSize=12, fontStyle=1, fontColor=p.muted, align="left",
+                                       verticalAlign="top", spacingLeft=22, spacingTop=10), label, cid)
+    else:
+        page.vertex(x, y, w, h, zone_style(kind, p, font), label, cid)
+    return cid
+
+
+def edge_style(kind, both, p, exit_xy=None, entry_xy=None, spec=None):
     color = {"call": p.ink, "weak": p.muted, "event": p.event}[kind]
     st = dict(html=1, rounded=1, arcSize=9, endArrow="block", endFill=1, strokeColor=color,
               strokeWidth={"call": 1.5, "weak": 1.3, "event": 1.75}[kind], fontFamily=MONO_FONT, fontSize=10,
@@ -176,7 +251,14 @@ def edge_style(kind, both, p, exit_xy=None, entry_xy=None):
         st.update(dashed=1, dashPattern="3 4")
     elif kind == "event":
         st.update(dashed=1, dashPattern="7 5")
-    if both:
+    spec = spec or {}
+    if spec.get("color"):
+        st.update(strokeColor=spec["color"], fontColor=spec["color"])
+    if spec.get("dash"):
+        st.update(dashed=0 if spec["dash"] == "solid" else 1, dashPattern={"dashed": "7 5", "dotted": "3 4"}.get(spec["dash"], ""))
+    if spec.get("arrow") == "none":
+        st.update(endArrow="none")
+    if both or spec.get("arrow") == "both":
         st.update(startArrow="block", startFill=1)
     for xy, pre in ((exit_xy, "exit"), (entry_xy, "entry")):
         if xy:
@@ -215,10 +297,13 @@ def architecture_page(fig, number, p, font):
     for col in model["columns"]:
         page.text(col["x"], col["y"] + TOP - 14, 240, 20, escape(col["label"].upper()), fontFamily=font, fontSize=12,
                   fontStyle=1, letterSpacing=2, fontColor=p.muted, align="left", verticalAlign="middle")
-    for z in model["zones"]:
-        page.vertex(z["x"], z["y"] + TOP, z["w"], z["h"], zone_style(z["spec"].get("kind", "zone"), p, font),
-                    escape(z["spec"].get("label", "")))
     by_id = {}
+    for z in model["zones"]:
+        if model.get("grid"):
+            by_id[z["id"]] = (grid_zone_cells(page, z, p, font), dict(z, y=z["y"] + TOP))
+        else:
+            page.vertex(z["x"], z["y"] + TOP, z["w"], z["h"], zone_style(z["spec"].get("kind", "zone"), p, font),
+                        escape(z["spec"].get("label", "")))
     for n in model["nodes"]:
         spec = n["spec"]
         kind = spec.get("kind", "external")
@@ -226,16 +311,19 @@ def architecture_page(fig, number, p, font):
         props = {"elementKind": kind, "specId": spec["id"]}
         props.update(spec.get("props") or {})
         cid = "n_" + _attr(spec["id"])
-        page.vertex(n["x"], n["y"] + TOP, n["w"], n["h"], node_style(kind, p, font),
-                    _label(spec["title"], spec.get("sub"), t_col, s_col, spec.get("mono", False)), cid, props)
+        label = _label(spec["title"], spec.get("sub"), t_col, s_col, spec.get("mono", False)).replace("\n", "<br>")
+        if spec.get("text"):
+            label = label.replace(t_col, spec["text"]).replace(s_col, spec["text"])
+        page.vertex(n["x"], n["y"] + TOP, n["w"], n["h"], node_style(kind, p, font, 16, spec, n.get("shape")),
+                    label, cid, props)
         by_id[spec["id"]] = (cid, dict(n, y=n["y"] + TOP))
     for e in model["edges"]:
         spec = e["spec"]
         pts = [(x, y + TOP) for x, y in e["pts"]]
         src, dst = by_id[spec["from"]], by_id[spec["to"]]
-        style = edge_style(spec.get("kind", "call"), spec.get("both"), p, _rel(pts[0], src[1]), _rel(pts[-1], dst[1]))
+        style = edge_style(spec.get("kind", "call"), spec.get("both"), p, _rel(pts[0], src[1]), _rel(pts[-1], dst[1]), spec)
         label = spec.get("label", "")
-        page.edge(style, pts[1:-1], src[0], dst[0], escape(label),
+        page.edge(style, pts[1:-1], src[0], dst[0], escape(label).replace("\n", "<br>"),
                   _label_pos(pts, e["label_run"], label) if label else None)
     legend_y, lx = model["legend_y"] + TOP, ds.MARGIN
     legend_text = dict(fontFamily=MONO_FONT, fontSize=10, fontColor=p.muted, align="left", verticalAlign="middle")
@@ -249,6 +337,13 @@ def architecture_page(fig, number, p, font):
         page.text(lx + 38, legend_y - 14, len(ds.LEGEND_EDGE[k]) * ds.LABEL_PX + 8, 20, escape(ds.LEGEND_EDGE[k]),
                   **legend_text)
         lx += 38 + len(ds.LEGEND_EDGE[k]) * ds.LABEL_PX + 22
+    for it in model.get("legend_items", []):
+        ly = it["y"] + TOP
+        if "kind" in it:
+            page.vertex(it["x"], ly, 36, 18, node_style(it["kind"], p, font, 6, it, it.get("shape")))
+        else:
+            page.edge(edge_style(it["edge"], False, p), [], ends=(it["x"], ly + 9, it["x"] + 36, ly + 9))
+        page.text(it["x"] + 46, ly - 1, len(it["label"]) * ds.LABEL_PX + 8, 20, escape(it["label"]), **legend_text)
     width, height = max(model["width"], lx), model["height"] + TOP
     if fig.get("caption"):
         page.text(24, height - 14, width - 48, 36, escape(fig["caption"]), whiteSpace="wrap", fontFamily=font,

@@ -43,6 +43,10 @@ Same themes (read from `diagram.css`), node kinds, group kinds, edge kinds, lege
 - Verify the import in a test workspace before relying on it: import behaviour, supported shape styles and linking differ by tool and version, and this skill does not call any tool API.
 - Keep the spec as the source of truth in the repo; the tool holds the governed catalogue.
 
+## Grid layout figures
+
+Specs with `"layout": "grid"` (see `architecture-diagrams/SKILL.md`, section *Grid layout*) are exported too: nested containers, cloud/on-premise zones, topics (ellipse), cylinders, components, documents, persons, notes, stamps, custom edge colours and the legend become native draw.io shapes. Connectors reference containers as well as nodes. The export was checked as well-formed XML; open it in draw.io once to confirm the look, as no draw.io renderer is bundled.
+
 ## Limits
 
 - Same layout rules as the PNG engine: a group is one column, model the flow left to right, at most ~12 nodes per figure.

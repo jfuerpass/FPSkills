@@ -1,0 +1,49 @@
+{
+  "out": "out",
+  "theme": "slate",
+  "figures": [
+    {
+      "id": "landscape",
+      "layout": "grid",
+      "title": "Domain landscape",
+      "subtitle": "capabilities, applications, interfaces",
+      "caption": "Illustrative example. Containers are business capabilities; green is the domain under description.",
+      "grid": {"col": 220, "row": 90},
+      "groups": [
+        {"id": "channels", "label": "Channels", "kind": "container"},
+        {"id": "domain", "label": "Order Domain", "kind": "container", "tone": "ok"},
+        {"id": "topics", "label": "Published events", "kind": "boundary", "parent": "domain"},
+        {"id": "billing", "label": "Billing", "kind": "container"},
+        {"id": "idm", "label": "Identity", "kind": "container"},
+        {"id": "ship", "label": "Shipping", "kind": "container"},
+        {"id": "pay", "label": "Payments", "kind": "container"}
+      ],
+      "nodes": [
+        {"id": "web", "title": "Web shop", "kind": "accent", "col": 0.2, "row": 0, "group": "channels"},
+        {"id": "app", "title": "Mobile app", "kind": "accent", "col": 1.2, "row": 0, "group": "channels"},
+        {"id": "kiam", "title": "Login service", "kind": "accent", "col": 3.6, "row": 0, "group": "idm"},
+        {"id": "front", "title": "Order front-end", "kind": "accent", "col": 0.7, "row": 2, "group": "domain"},
+        {"id": "svc", "title": "Order services", "sub": "core domain logic", "kind": "accent", "col": 0.7, "row": 3.3, "w": 300, "h": 80, "group": "domain"},
+        {"id": "t1", "title": "orders.created", "kind": "topic", "col": 0.7, "row": 4.8, "w": 200, "h": 40, "group": "topics"},
+        {"id": "t2", "title": "orders.cancelled", "kind": "topic", "col": 0.7, "row": 5.6, "w": 200, "h": 40, "group": "topics"},
+        {"id": "bill", "title": "billing", "kind": "internal", "shape": "component", "col": 3.6, "row": 2, "group": "billing"},
+        {"id": "psp", "title": "Payment gateway", "kind": "accent", "col": 3.6, "row": 3.6, "group": "pay"},
+        {"id": "carrier", "title": "Carrier API", "kind": "accent", "col": 3.6, "row": 5.2, "group": "ship"},
+        {"id": "log", "title": "audit_log", "sub": "stream", "kind": "db", "col": 1.9, "row": 7.2, "w": 180, "h": 60},
+        {"id": "stamp", "title": "POTENTIAL", "kind": "stamp", "col": 0.2, "row": 7.2}
+      ],
+      "edges": [
+        {"from": "web", "to": "front", "label": "REST"},
+        {"from": "app", "to": "front"},
+        {"from": "front", "to": "svc", "label": "REST"},
+        {"from": "svc", "to": "kiam", "label": "REST login"},
+        {"from": "svc", "to": "bill", "label": "SOAP invoice"},
+        {"from": "svc", "to": "psp", "label": "REST charge"},
+        {"from": "svc", "to": "t1", "kind": "event"},
+        {"from": "svc", "to": "t2", "kind": "event"},
+        {"from": "t1", "to": "carrier", "kind": "event", "label": "FILE shipments"},
+        {"from": "t2", "to": "log", "kind": "weak"}
+      ]
+    }
+  ]
+}

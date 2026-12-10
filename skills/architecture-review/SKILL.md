@@ -50,6 +50,7 @@ Goal: find the **few findings that matter** and prove them with evidence. Not a 
 
 **Documentation & decisions**
 - Context/container views current? Decisions recorded as ADRs with alternatives? Docs match code? Onboarding path exists?
+- Figures: generated from a spec, in sync (`check_figures.py`), every figure has alt text and a text twin, planned vs. implemented marked? Missing standard views (overview, runtime flow, deployment, data/privacy flow)?
 
 **Cost & sustainability**
 - Cost drivers known? Over-provisioning or lock-in without exit story?

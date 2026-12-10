@@ -81,7 +81,7 @@ Short explanation + template link + table `Nr | Title (link) | Status | Date`, a
 1. Search existing ADRs and docs for the topic → extend/supersede instead of duplicating.
 2. Collect facts (code, config, tickets, measurements). Ask the user only for the *why* and decision owner that cannot be found.
 3. Draft options with trade-offs; recommend one and **ask the user to confirm** before marking `Accepted`.
-4. Write the file, update the index, link from affected docs.
+4. Write the file, update the index, link from affected docs **and update the affected figure specs** (regenerate, `check_figures.py`; see `architecture-diagrams`).
 5. Re-read as a newcomer: can you tell *why* and *what else was considered*?
 
 ## Audit mode (read-only unless asked)

@@ -21,13 +21,20 @@ def esc(s):
 TITLE = {"core": "tt c inv", "acc": "tt c onacc"}
 SUB = {"core": "ts c inv2", "acc": "ts c onacc2", "evt": "tpe c"}
 CLS = {"n": "n", "n2": "n2", "core": "n-core", "acc": "n-acc", "open": "n-open", "evt": "n-evt",
-       "evtbox": "n-evtbox", "ring": "n-ring", "dec": "n-dec", "good": "n-good", "bad": "n-bad"}
+       "evtbox": "n-evtbox", "ring": "n-ring", "dec": "n-dec", "good": "n-good", "bad": "n-bad",
+       "svc": "n-svc", "warm": "n-warm", "ok": "n-ok"}
 
 
 class Svg:
     def __init__(self, w, h, pfx, aria):
         self.w, self.h, self.p, self.aria = w, h, pfx, aria
-        self.parts, self.b = [], {}
+        self.parts, self.b, self.markers = [], {}, {}
+
+    def marker(self, color):
+        """Arrowhead marker in a custom colour; returns the id suffix to use like 'a', 'e', 'm'."""
+        key = "c" + color.lstrip("#").replace("(", "").replace(")", "").replace(",", "").replace(" ", "")
+        self.markers[key] = color
+        return key
 
     def add(self, s):
         self.parts.append(s)
@@ -116,7 +123,9 @@ class Svg:
     def svg(self):
         m = lambda i, c: ('<marker id="%s%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" '
                           'orient="auto-start-reverse"><path class="%s" d="M0,1 L10,5 L0,9 z"/></marker>') % (self.p, i, c)
-        defs = "<defs>%s%s%s</defs>" % (m("a", "mk"), m("e", "mk-e"), m("m", "mk-m"))
+        custom = "".join(m(k, "mk").replace('<path class="mk"', '<path class="mk" style="fill:%s"' % c)
+                         for k, c in self.markers.items())
+        defs = "<defs>%s%s%s%s</defs>" % (m("a", "mk"), m("e", "mk-e"), m("m", "mk-m"), custom)
         return ('<svg class="d" viewBox="0 0 %g %g" role="img" aria-label="%s">%s%s</svg>'
                 % (self.w, self.h, html.escape(self.aria, quote=True), defs, "".join(self.parts)))
 

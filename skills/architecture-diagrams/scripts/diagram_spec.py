@@ -20,19 +20,24 @@ import io
 import json
 import math
 import os
+import re
 import sys
 
 from diagram_svg import Svg, seq
 
 NODE_KINDS = {"core": "core", "external": "n", "internal": "n2", "unverified": "open", "event": "evt",
-              "accent": "acc", "db": "db", "person": "n"}
+              "accent": "acc", "db": "db", "person": "n", "service": "svc", "topic": "warm", "infra": "ok",
+              "note": "warm", "stamp": "ok", "label": "n"}
+GRID_ONLY_KINDS = {"note", "stamp", "label"}
 EDGE_KINDS = {"call": "e", "weak": "e-mut", "event": "e-evt"}
-GROUP_KINDS = {"system": "sher", "boundary": "aks", "zone": "z"}
+GROUP_KINDS = {"system": "sher", "boundary": "aks", "zone": "z", "container": "z", "cloud": "z", "onprem": "z"}
+GRID_ONLY_GROUPS = {"container", "cloud", "onprem"}
 LEVELS = {"context": "C4 level 1 · System context", "container": "C4 level 2 · Containers",
           "component": "C4 level 3 · Components", "deployment": "Deployment"}
 LEGEND_NODE = {"core": "system under description", "external": "external system", "internal": "internal part",
                "unverified": "unverified", "event": "events / messaging", "accent": "highlight",
-               "db": "data store", "person": "person"}
+               "db": "data store", "person": "person", "service": "service", "topic": "topic / queue",
+               "infra": "infrastructure", "note": "note", "stamp": "stamp", "label": "label"}
 LEGEND_EDGE = {"call": "call", "weak": "weak / unverified", "event": "event"}
 
 TITLE_PX, SUB_PX, LABEL_PX = 8.4, 6.4, 6.4
@@ -55,9 +60,13 @@ def load_spec(path):
         return json.load(f)
 
 
+COLOR_RE = re.compile(r"^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.,%\s]+\)|[a-zA-Z]+)$")
+
+
 def validate(fig):
     """Raise ValueError listing every problem, so the author can fix the spec in one pass."""
     errs, name = [], fig.get("id", "?")
+    errs += ["missing required field %r" % k for k in ("id", "title") if not fig.get(k)]
     if fig.get("type", "architecture") == "sequence":
         ids = [p["id"] for p in fig.get("participants", [])]
         for m in fig.get("messages", []):
@@ -66,8 +75,43 @@ def validate(fig):
     else:
         nodes = fig.get("nodes", [])
         ids = [n["id"] for n in nodes]
+        grid = fig.get("layout") == "grid"
         errs += ["duplicate node id %r" % i for i in set(ids) if ids.count(i) > 1]
         groups = {g["id"] for g in fig.get("groups", [])}
+        if grid:
+            ids = ids + sorted(groups)  # edges may start or end at a group
+            for n in nodes:
+                if not ({"col", "row", "x", "y"} & set(n)):
+                    errs.append("node %r: grid layout needs col/row or x/y" % n["id"])
+                if n.get("shape") and n["shape"] not in ("rect", "pill", "ellipse", "cylinder", "component", "document",
+                                                         "parallelogram", "person"):
+                    errs.append("node %r: unknown shape %r" % (n["id"], n["shape"]))
+            for g in fig.get("groups", []):
+                has_members = any(n.get("group") == g["id"] for n in nodes) or any(
+                    c.get("parent") == g["id"] for c in fig.get("groups", []))
+                if not has_members and not ({"col", "row", "x", "y", "w", "h"} & set(g)):
+                    errs.append("group %r: no members and no col/row/x/y geometry" % g["id"])
+                if g.get("parent") and g["parent"] not in groups:
+                    errs.append("group %r: unknown parent %r" % (g["id"], g["parent"]))
+        else:
+            errs += ["node %r: kind %r needs layout grid" % (n["id"], n["kind"]) for n in nodes
+                     if n.get("kind") in GRID_ONLY_KINDS]
+            errs += ["group %r: kind %r needs layout grid" % (g["id"], g["kind"]) for g in fig.get("groups", [])
+                     if g.get("kind") in GRID_ONLY_GROUPS]
+        for g in fig.get("groups", []):
+            seen, cur = set(), g["id"]
+            by_id = {x["id"]: x for x in fig.get("groups", [])}
+            while cur in by_id and by_id[cur].get("parent"):
+                seen.add(cur)
+                cur = by_id[cur]["parent"]
+                if cur in seen:
+                    errs.append("group %r: parent chain is cyclic" % g["id"])
+                    break
+        for obj in nodes + fig.get("groups", []) + fig.get("edges", []):
+            for key in ("fill", "stroke", "text", "color", "header"):
+                if obj.get(key) is not None and not COLOR_RE.match(str(obj[key])):
+                    errs.append("%r: invalid %s colour %r (use #hex, rgb() or a colour name)"
+                                % (obj.get("id") or "%s->%s" % (obj.get("from"), obj.get("to")), key, obj[key]))
         for n in nodes:
             if n.get("kind", "external") not in NODE_KINDS:
                 errs.append("node %r: unknown kind %r (use %s)" % (n["id"], n.get("kind"), "/".join(NODE_KINDS)))
@@ -223,6 +267,9 @@ def build_architecture(fig, number=1):
 def layout_architecture(fig, number=1):
     """Return (Svg, model). The model holds the resolved geometry so other renderers (draw.io) share the layout."""
     validate(fig)
+    if fig.get("layout") == "grid":
+        import diagram_grid
+        return diagram_grid.layout(fig, number, sys.modules[__name__])
     model = {"width": 0, "height": 0, "columns": [], "zones": [], "nodes": [], "edges": []}
     nodes = {n["id"]: n for n in fig["nodes"]}
     groups = {g["id"]: g for g in fig.get("groups", [])}
@@ -390,7 +437,7 @@ def layout_architecture(fig, number=1):
             s.db(nid, pos[nid][0], pos[nid][1], w, h, n["title"], n.get("sub"))
         else:
             s.box(nid, pos[nid][0], pos[nid][1], w, h, n["title"], n.get("sub"), kind=kind,
-                  rx="pill" if n.get("kind") == "person" else 8, mono=n.get("mono", False))
+                  rx="pill" if n.get("kind") in ("person", "topic") else 8, mono=n.get("mono", False))
 
     for i, e in enumerate(edges):
         a, b = e["from"], e["to"]
@@ -476,21 +523,33 @@ def main(argv=None):
     from diagram_render import render_png
     argv = argv if argv is not None else sys.argv[1:]
     if not argv:
-        raise SystemExit("usage: python diagrams.py <spec.json|yaml> [--theme slate|midnight|paper] [--lang en]")
+        raise SystemExit("usage: python diagrams.py <spec.json|yaml> [--theme slate|midnight|paper] [--lang en] [--strict] [--describe]")
     spec_path = argv[0]
     theme = argv[argv.index("--theme") + 1] if "--theme" in argv else None
     lang = argv[argv.index("--lang") + 1] if "--lang" in argv else None
     spec = load_spec(spec_path)
     out_dir = os.path.join(os.path.dirname(os.path.abspath(spec_path)), spec.get("out", "."))
-    figs = spec["figures"]
+    figs = spec.get("figures") if isinstance(spec, dict) else None
+    if not figs:
+        raise SystemExit("spec needs a non-empty 'figures' list")
     for fig in figs:
         validate(fig)  # fail on all specs before launching a browser
+    import diagram_text
+    digests = [diagram_text.spec_hash(f) for f in figs]  # before layout mutates the figures
     for number, fig in enumerate(figs, 1):
         png = os.path.join(out_dir, "%d-%s.png" % (number, fig["id"]))
         subtitle = fig.get("subtitle") or LEVELS.get(fig.get("level"), "")
         render_png(build_svg(fig, number), png, number, fig["title"], subtitle, fig.get("caption", ""),
                    lang=lang or spec.get("lang", "en"), theme=theme or fig.get("theme") or spec.get("theme", "slate"))
         print("wrote", png)
+        if "--describe" in argv:
+            md = png[:-4] + ".md"
+            with open(md, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(diagram_text.describe(fig, number, os.path.basename(spec_path), digests[number - 1]))
+            print("wrote", md)
+    import diagram_grid
+    if "--strict" in argv and diagram_grid.WARNINGS:
+        raise SystemExit("strict mode: %d layout warning(s)" % len(diagram_grid.WARNINGS))
 
 
 if __name__ == "__main__":

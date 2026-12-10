@@ -6,6 +6,7 @@
 """
 import io
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -52,16 +53,23 @@ def page(number, title, subtitle, svg, caption, lang="en", theme="slate"):
 
 
 def render_png(svg, png_path, number, title, subtitle, caption, lang="en", theme="slate"):
+    # wide or tall canvases (grid layout) are shown at their natural width so labels stay readable
+    vb = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
+    vw, vh = (float(vb.group(1)), float(vb.group(2))) if vb else (SVG_WIDTH, 800)
+    svg_width = int(max(SVG_WIDTH, min(vw, 2400)))
+    svg = svg.replace('<svg class="d"', '<svg class="d" style="width:%dpx"' % svg_width, 1)
+    page_width = svg_width + 64
+    window_h = max(1500, int(svg_width * vh / vw) + 400)
     html_doc = page(number, title, subtitle, svg, caption, lang, theme)
     os.makedirs(os.path.dirname(os.path.abspath(png_path)), exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         html_file = os.path.join(tmp, "p.html")
         io.open(html_file, "w", encoding="utf-8").write(html_doc)
         raw = os.path.join(tmp, "raw.png")
-        scale = PNG_WIDTH / PAGE_WIDTH
+        scale = max(PNG_WIDTH, page_width) / page_width
         subprocess.run([find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
                         "--virtual-time-budget=8000", "--force-device-scale-factor=%f" % scale,
-                        "--window-size=%d,1500" % PAGE_WIDTH, "--screenshot=" + raw,
+                        "--window-size=%d,%d" % (page_width, window_h), "--screenshot=" + raw,
                         "file:///" + html_file.replace("\\", "/")], check=True, capture_output=True)
         im = Image.open(raw).convert("RGB")
         bg = Image.new("RGB", im.size, im.getpixel((0, 0)))

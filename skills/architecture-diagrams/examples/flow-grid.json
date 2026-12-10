@@ -1,0 +1,59 @@
+{
+  "out": "out",
+  "theme": "slate",
+  "figures": [
+    {
+      "id": "pipeline",
+      "layout": "grid",
+      "title": "Order enrichment pipeline",
+      "subtitle": "top-down data flow",
+      "caption": "Illustrative example. Orange: topics. Dashed orange: manual correction loop.",
+      "grid": {"col": 240, "row": 120},
+      "groups": [
+        {"id": "legacy", "label": "On-Premise", "kind": "onprem"},
+        {"id": "cloud", "label": "Cloud / Kubernetes", "kind": "cloud"},
+        {"id": "files", "label": "On-Premise", "kind": "onprem"}
+      ],
+      "nodes": [
+        {"id": "src", "title": "Legacy DB", "sub": "SQL Server\nsource of truth", "kind": "db", "col": 1, "row": 0, "group": "legacy", "opacity": 0.8},
+        {"id": "export", "title": "Export job", "sub": "nightly\nSQL to topic", "kind": "service", "col": 1, "row": 1.5, "group": "cloud"},
+        {"id": "raw", "title": "orders.raw", "sub": "topic", "kind": "topic", "col": 1, "row": 2.7, "group": "cloud"},
+        {"id": "enrich", "title": "Enrichment consumer", "sub": "1. parse address\n2. cache lookup\n3. call lookup API", "kind": "service", "col": 1, "row": 3.9, "group": "cloud", "h": 100},
+        {"id": "api", "title": "Lookup API", "sub": "REST", "kind": "infra", "col": 0, "row": 3.9, "group": "cloud"},
+        {"id": "cache", "title": "Lookup cache", "sub": "key to value", "kind": "db", "shape": "cylinder", "col": 2, "row": 3.9, "group": "cloud", "fill": "#DAE8FC"},
+        {"id": "ok", "title": "orders.enriched", "sub": "topic · public contract", "kind": "topic", "col": 0, "row": 5.3, "group": "cloud"},
+        {"id": "miss", "title": "orders.unmatched", "sub": "topic", "kind": "topic", "col": 2, "row": 5.3, "group": "cloud"},
+        {"id": "csv", "title": "CSV exporter", "sub": "nightly job", "kind": "service", "col": 0, "row": 6.6, "group": "cloud"},
+        {"id": "other", "title": "Second consumer", "sub": "external team", "kind": "external", "col": 1, "row": 6.6, "group": "cloud"},
+        {"id": "report", "title": "Report consumer", "sub": "continuous", "kind": "service", "col": 2, "row": 6.6, "group": "cloud"},
+        {"id": "share", "title": "File share", "sub": "daily CSV", "kind": "db", "col": 0, "row": 9.6, "group": "files"},
+        {"id": "hub", "title": "Notification hub", "sub": "mail to owner", "kind": "infra", "col": 2, "row": 7.9, "group": "cloud"},
+        {"id": "owner", "title": "Business owner", "sub": "corrects data in source UI", "kind": "person", "col": 2, "row": 9.6, "w": 220, "h": 100, "fill": "#1E3A6E", "text": "#FFFFFF", "stroke": "#1E3A6E"},
+        {"id": "note", "title": "Migration option", "sub": "A successor may publish to\nthe same topic at any time.", "kind": "note", "col": 3, "row": 1.5, "w": 200, "h": 80}
+      ],
+      "edges": [
+        {"from": "src", "to": "export", "label": "SQL / nightly"},
+        {"from": "export", "to": "raw", "label": "publishes"},
+        {"from": "raw", "to": "enrich", "label": "consumes"},
+        {"from": "enrich", "to": "api", "label": "REST", "both": true},
+        {"from": "enrich", "to": "cache", "label": "cache-aside", "kind": "weak", "both": true},
+        {"from": "enrich", "to": "ok", "label": "match found"},
+        {"from": "enrich", "to": "miss", "label": "no match"},
+        {"from": "ok", "to": "csv"},
+        {"from": "ok", "to": "other"},
+        {"from": "miss", "to": "report"},
+        {"from": "csv", "to": "share", "label": "CSV"},
+        {"from": "report", "to": "hub", "label": "REST"},
+        {"from": "hub", "to": "owner", "label": "mail"},
+        {"from": "owner", "to": "src", "label": "corrects data\nnext nightly run", "color": "#D79B00", "dash": "dashed"}
+      ],
+      "legend": {"col": 3, "row": 3.9, "items": [
+        {"kind": "external", "label": "Legacy / external"},
+        {"kind": "service", "label": "Own service"},
+        {"kind": "topic", "label": "Topic"},
+        {"kind": "infra", "label": "Platform service"},
+        {"edge": "weak", "label": "Cache access"}
+      ]}
+    }
+  ]
+}

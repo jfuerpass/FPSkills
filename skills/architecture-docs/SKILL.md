@@ -81,6 +81,26 @@ arc42 mapping: 1 goals → README · 2 constraints → concepts/quality · 3 con
 | pipeline / infra / environment | deployment.md |
 | architectural decision | ADR + affected views |
 | new cross-cutting rule | concepts.md |
+| any row above | the figure spec, then regenerate PNG/.drawio/text twin and run `check_figures.py` (`architecture-diagrams` → "Keeping figures in sync") |
+
+### Snippet for AGENTS.md / CONTRIBUTING
+
+```markdown
+## Architecture changes
+An architecture change is complete only when, in the same change set:
+0. the code/config of the change was read and compared with the figure specs (what is added, removed, renamed?),
+1. the affected docs (`docs/architecture/*`) and ADR (+ index) are updated,
+2. the figure spec (`<path>/figures.json`) is updated and outputs regenerated
+   (`python <skill>/scripts/diagram_spec.py <spec> --strict --describe`, optional drawio export),
+3. `python <skill>/scripts/check_figures.py <spec>` reports "figures in sync".
+Read architecture from the text pages and the generated `<n>-<id>.md` twins, not from PNGs.
+```
+
+### Agent-readable documentation
+- Text is primary: every figure has a text twin (generated), every page states facts with evidence and links to ADRs and code paths.
+- One stable entry point (`docs/architecture/README.md`) that lists pages, figures (with twin links) and ADR index.
+- Stable ids: use the same names for components in text, specs and code; do not rename without updating all three.
+- Mark status explicitly (`implemented`, `planned`, `unverified`) so an agent does not treat a target picture as current state.
 
 ## Quality checks
 

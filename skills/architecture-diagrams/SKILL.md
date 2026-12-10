@@ -29,6 +29,19 @@ Output: `<out>/<n>-<id>.png` next to the spec (`"out"` in the spec is relative t
 4. **Render, then look at every PNG** with the view tool. Fix the spec (not coordinates), re-render.
 5. **Link** the PNGs from the architecture pages; state the dashed-means-unverified rule in the caption.
 6. Add a one-line "Regenerate" command to the README of the figures.
+7. **Keep the figure in sync** (below) every time the architecture changes.
+
+## Keeping figures in sync and readable by agents
+
+The spec (`*.json`) is the single source of truth; PNG, `.drawio` and the text twin are generated outputs. Never edit outputs by hand.
+
+- **Text twin:** run with `--describe` to also write `<n>-<id>.md` per figure (groups, elements table, relations as text, plus a `spec-hash`). Agents and screen readers cannot read a PNG, so link or embed the twin (or reference it from the page) and give every image meaningful alt text.
+- **Sync check:** `python scripts/check_figures.py <spec>` fails (exit 1) when a PNG, `.drawio` or twin is missing or when the spec changed after the last render (hash mismatch). Run it before every commit and in CI; the fix is to regenerate.
+- **Change = figure change:** an architecture change (new/removed component, dependency, interface, data store, deployment target, pipeline stage, decision) is not done until the affected spec entries, regenerated outputs, the Markdown that embeds them and the ADR index agree. Find affected figures by searching the specs for the changed ids/names.
+- **Analyse the source first, every time.** Before changing a spec (new figure or update), read the code/config/pipelines that the change touches and diff them against the spec: which nodes/edges are added, removed, renamed or re-wired? Never edit a spec from memory or from the old picture.
+- **Source anchors:** give nodes (and groups) a `"source"` (path, glob or list, relative to the repo root; optional `"root"` in the spec) pointing at the code/config that proves them, e.g. `"source": ["backend-d/app", "docker-compose.yml"]`. `check_figures.py` fails when an anchor no longer exists (renamed or deleted code), and the text twin lists the anchors. Nodes that exist only as concepts or external systems need no anchor; planned items get none and are marked `unverified`.
+- **Facts only:** a figure shows what is verified in code/config/ADRs; mark planned items dashed/`unverified` and name the ADR in the caption.
+- Put the update trigger into the repo's `AGENTS.md`/`CONTRIBUTING` (template in `architecture-docs` → "Update triggers").
 
 ## Spec format
 
@@ -54,7 +67,7 @@ Output: `<out>/<n>-<id>.png` next to the spec (`"out"` in the spec is relative t
 
 | Field | Values |
 |---|---|
-| node `kind` | `core` (the system), `external` (default), `internal`, `unverified` (dashed), `event`, `accent`, `db`, `person` |
+| node `kind` (column layout) | `core` (the system), `external` (default), `internal`, `unverified` (dashed), `event`, `accent`, `db`, `person` |
 | node optional | `sub` (second line), `mono` (code-like names), `group`, `column` (pin 0-based column), `props` (key/value shape data, used by the draw.io export, see `architecture-drawio`) |
 | edge `kind` | `call` (default), `weak` (dotted: unverified/weak), `event` (blue dashed) |
 | edge optional | `label`, `both` (arrows at both ends) |
@@ -63,7 +76,25 @@ Output: `<out>/<n>-<id>.png` next to the spec (`"out"` in the spec is relative t
 
 Sequence: `"type": "sequence"`, `participants` (`id`, `title`, `sub`, `kind`), `messages` as `["from", "to", "text", "call|weak|event"]`, plus `["alt", "cond"]`, `["else", "cond"]`, `["end"]`, `["note", "text"]`. A complete example is in `examples/shop.json`.
 
-## Layout model (what the engine does, what you control)
+## Grid layout: flows, landscapes, nested containers
+
+For top-down flows, application landscapes and figures where you decide the placement, set `"layout": "grid"` on the figure. You give cells instead of pixels; groups fit around their members; edges are routed automatically around boxes (ports spread per side, labels placed on free segments). Examples: `examples/flow-grid.json` (top-down pipeline with topics, cloud and on-premise zones, note, legend) and `examples/landscape-grid.json` (capability containers, nested boundary, component, stamp).
+
+| Field | Meaning |
+|---|---|
+| figure `grid` | `{"col": 240, "row": 100, "gap": 40}` cell size in px (defaults shown) |
+| node placement | `col`, `row` (fractions allowed), optional `colspan`/`rowspan`; or absolute `x`, `y`; optional `w`, `h` (auto from text otherwise) |
+| node `kind` (added) | `service` (blue), `topic` (orange ellipse: topic/queue), `infra` (green), `note` (left-aligned sticky), `stamp` (large outlined text), `label` (plain text, no box); plus all kinds from above |
+| node `shape` | `rect`, `pill`, `ellipse`, `cylinder`, `component`, `document`, `parallelogram`, `person` (defaults follow the kind) |
+| node overrides | `fill`, `stroke`, `text` (hex colours), `opacity` (0-1), `dashed`; use sparingly, prefer kinds |
+| group `kind` (added) | `container` (header bar; `tone`: `ink`/`ok`/`accent`/`service`/`topic`/`event`), `cloud` (dashed, label top right), `onprem` (dashed grey) |
+| group nesting | `"parent": "<group id>"`; geometry optional (`col`, `row`, `colspan`, `rowspan`) for empty groups |
+| edge | `from`/`to` may be node **or group** ids; `from_side`/`to_side` (`l r t b`), `label` (`\n` for lines), `kind`, `both`, `arrow: "none"`, `color`, `dash` (`solid`/`dashed`/`dotted`) |
+| `legend` | omit for automatic; `"none"`; or `{"col": 3, "row": 4, "items": [{"kind": "topic", "label": "Topic"}, {"edge": "weak", "label": "Cache"}]}` (list instead of dict puts it at the bottom) |
+
+Rules: run with `--strict` to fail (exit ≠ 0) on layout warnings; colours must be `#hex`, `rgb()` or a name; groups must not form parent cycles. Leave about one empty cell between nodes that have edges between them (routes need a free lane); keep boxes of one group together and do not let groups overlap (the engine prints warnings for overlapping nodes/groups); use real labels on edges only where they carry information (protocol, trigger). Wide canvases are rendered at their natural width so text stays readable. Keep this generic: the kinds describe roles (service, topic, infra, external), not any company-specific product palette; map organisation specifics through `fill`/`stroke` overrides or the theme variables in `assets/diagram.css`.
+
+## Layout model (column layout, default)
 
 - Columns come from edge direction (left to right); sources are pulled next to their consumers. Pin with `column` only when needed.
 - **A group is one column** and nodes inside it are stacked. Nodes of a group are ordered producers-first; neighbours connected by an edge get a short vertical arrow.

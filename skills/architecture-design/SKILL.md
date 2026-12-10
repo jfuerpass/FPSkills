@@ -55,7 +55,7 @@ Choose; write an ADR (`architecture-adr`) with options and consequences. State w
 Define **fitness functions** (automated checks) for the critical drivers: dependency rules (architecture tests), performance budgets, security scans, contract tests, deployment frequency, cost limits. An architecture rule nobody checks will erode.
 
 ### 9. Output
-A short design note: context · drivers (scenarios) · hard decisions with chosen option and ADR link · structure sketch (C4 context + container, see `architecture-diagrams`) · risks and experiments · fitness functions · open questions. Keep it to what a newcomer needs to challenge the design.
+A short design note: context · drivers (scenarios) · hard decisions with chosen option and ADR link · structure sketch (C4 context + container, see `architecture-diagrams`) · risks and experiments · fitness functions · open questions. Keep it to what a newcomer needs to challenge the design. When the design is adopted, update docs, ADR and figure specs together (`architecture-docs` → "Update triggers").
 
 ## Anti-patterns to call out
 
