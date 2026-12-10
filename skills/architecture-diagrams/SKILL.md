@@ -11,7 +11,7 @@ Write a spec, run one command, get cropped PNGs. No coordinates: the layout is d
 python <skill>/scripts/diagram_spec.py docs/architecture/figures/figures.json [--theme slate|midnight|paper] [--lang en]
 ```
 
-Requirements: Python 3, Pillow, Chrome or Edge (override with `DIAGRAM_BROWSER`). Web fonts need internet; offline falls back to system fonts. YAML specs additionally need PyYAML; JSON needs nothing.
+Requirements: Python 3.10+, Pillow, Chrome or Edge (override with `DIAGRAM_BROWSER`). Web fonts need internet; offline falls back to system fonts. YAML specs additionally need PyYAML; JSON needs nothing. The browser call has a 90 s timeout per figure (`DIAGRAM_TIMEOUT` to change); on timeout the browser and its child processes are killed and an error is raised instead of hanging. Tests: `python scripts/test_examples.py`, `test_render.py`, `test_check_figures.py` (run from `scripts/`).
 Output: `<out>/<n>-<id>.png` next to the spec (`"out"` in the spec is relative to it).
 
 ## Workflow

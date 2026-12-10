@@ -52,6 +52,36 @@ def page(number, title, subtitle, svg, caption, lang="en", theme="slate"):
             % (lang, theme, fonts, CSS, FIG_LABEL, number, esc(title), esc(subtitle), svg, esc(caption)))
 
 
+def browser_timeout():
+    return int(os.environ.get("DIAGRAM_TIMEOUT", "90"))
+
+
+def _kill_tree(proc):
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        try:
+            os.killpg(proc.pid, 9)
+        except ProcessLookupError:
+            pass
+    proc.kill()
+
+
+def _run_browser(cmd, timeout):
+    """Run the browser; on timeout kill it and all its children (headless Chrome can hang and leave orphans)."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            start_new_session=(os.name != "nt"))
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _kill_tree(proc)
+        proc.wait()
+        raise RuntimeError("browser timed out after %ds (set DIAGRAM_TIMEOUT, or DIAGRAM_BROWSER to another Chrome/Edge)"
+                           % timeout)
+    if proc.returncode:
+        raise RuntimeError("browser exited with code %d" % proc.returncode)
+
+
 def render_png(svg, png_path, number, title, subtitle, caption, lang="en", theme="slate"):
     # wide or tall canvases (grid layout) are shown at their natural width so labels stay readable
     vb = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
@@ -62,15 +92,16 @@ def render_png(svg, png_path, number, title, subtitle, caption, lang="en", theme
     window_h = max(1500, int(svg_width * vh / vw) + 400)
     html_doc = page(number, title, subtitle, svg, caption, lang, theme)
     os.makedirs(os.path.dirname(os.path.abspath(png_path)), exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         html_file = os.path.join(tmp, "p.html")
         io.open(html_file, "w", encoding="utf-8").write(html_doc)
         raw = os.path.join(tmp, "raw.png")
         scale = max(PNG_WIDTH, page_width) / page_width
-        subprocess.run([find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
-                        "--virtual-time-budget=8000", "--force-device-scale-factor=%f" % scale,
-                        "--window-size=%d,%d" % (page_width, window_h), "--screenshot=" + raw,
-                        "file:///" + html_file.replace("\\", "/")], check=True, capture_output=True)
+        _run_browser([find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                      "--no-first-run", "--no-default-browser-check", "--user-data-dir=" + os.path.join(tmp, "profile"),
+                      "--virtual-time-budget=8000", "--force-device-scale-factor=%f" % scale,
+                      "--window-size=%d,%d" % (page_width, window_h), "--screenshot=" + raw,
+                      "file:///" + html_file.replace("\\", "/")], browser_timeout())
         im = Image.open(raw).convert("RGB")
         bg = Image.new("RGB", im.size, im.getpixel((0, 0)))
         box = ImageChops.difference(im, bg).getbbox()
